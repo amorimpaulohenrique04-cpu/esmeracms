@@ -1,11 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server'
 
-import {
-  canConvert,
-  createMediaVariant,
-  parseVariantFilename,
-  parseVariantWidth,
-} from '@/server/media/variant'
+import { parseVariantFilename, parseVariantWidth } from '@/server/media/variant'
+import { deliverMediaVariant, internalOrigin } from '@/server/media/variantDelivery'
+import { getVariantStore } from '@/server/media/variantStore'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -29,8 +26,8 @@ function image(bytes: Uint8Array, contentType: string) {
 /**
  * GET /api/media/variant/:width/:filename
  *
- * Versão WebP reduzida de uma imagem pública. Cada variante é gerada uma vez e
- * fica no CDN. Se a conversão falhar, o visitante recebe a imagem original.
+ * Versão WebP reduzida de uma imagem pública. Cada variante é gerada uma vez,
+ * fica guardada no R2 e é servida pelo CDN. Se a conversão falhar, o visitante recebe a imagem original.
  */
 export async function GET(request: NextRequest, context: Context) {
   const params = await context.params
@@ -43,23 +40,21 @@ export async function GET(request: NextRequest, context: Context) {
     })
   }
 
-  const original = new URL(`/api/media/file/${encodeURIComponent(filename)}`, request.nextUrl.origin)
+  const original = `/api/media/file/${encodeURIComponent(filename)}`
   const redirectToOriginal = () => new Response(null, {
     status: 302,
-    headers: { 'Cache-Control': 'no-store', Location: original.toString() },
+    headers: { 'Cache-Control': 'no-store', Location: original },
   })
 
   try {
-    const source = await fetch(original, { cache: 'no-store' })
-    if (source.status === 404) return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } })
-    if (!source.ok) return redirectToOriginal()
-
-    const contentType = source.headers.get('content-type') ?? ''
-    const bytes = Buffer.from(await source.arrayBuffer())
-    if (!canConvert(contentType, bytes.length)) return redirectToOriginal()
-
-    const variant = await createMediaVariant(bytes, contentType, width)
-    return variant ? image(variant, 'image/webp') : image(bytes, contentType)
+    const result = await deliverMediaVariant({
+      width,
+      filename,
+      store: getVariantStore(),
+      readOriginal: () => fetch(new URL(original, internalOrigin(request.nextUrl.origin)), { cache: 'no-store' }),
+    })
+    if (result.kind === 'missing') return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } })
+    return result.kind === 'image' ? image(result.bytes, result.contentType) : redirectToOriginal()
   } catch {
     return redirectToOriginal()
   }

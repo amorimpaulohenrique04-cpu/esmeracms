@@ -50,6 +50,7 @@
     "baseline:compare": "cross-env NODE_OPTIONS=--no-deprecation tsx src/scripts/compare-visual-baseline.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1101.0",
     "@base-ui/react": "1.6.0",
     "@dnd-kit/helpers": "0.5.0",
     "@dnd-kit/react": "0.5.0",

@@ -24,6 +24,12 @@ const IMMUTABLE_MEDIA_CACHE =
   'public, max-age=31536000, s-maxage=31536000, immutable'
 
 const nextConfig: NextConfig = {
+  // Só o contêiner usa o servidor enxuto; a Vercel monta o próprio pacote.
+  output: process.env.VERCEL === '1' ? undefined : 'standalone',
+  experimental: {
+    // Carrega cada tela no primeiro uso, em vez de manter o painel inteiro na memória.
+    preloadEntriesOnStart: false,
+  },
   outputFileTracingIncludes: {
     '/*': ['./certs/supabase-prod-ca-2021.crt'],
   },

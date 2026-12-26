@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { publishedMediaOrAuthenticated, siteEditors } from '../access/roles'
+import { affectsStoredVariants, removeStoredVariants } from '../server/media/variantStore'
 
 export const Media: CollectionConfig = {
   slug: 'media',
@@ -32,6 +33,13 @@ export const Media: CollectionConfig = {
         return data
       },
     ],
+    afterChange: [
+      async ({ doc, previousDoc, operation }) => {
+        if (operation === 'update' && affectsStoredVariants(doc, previousDoc)) await removeStoredVariants(doc, previousDoc)
+        return doc
+      },
+    ],
+    afterDelete: [({ doc }) => removeStoredVariants(doc)],
   },
   versions: {
     drafts: true,
