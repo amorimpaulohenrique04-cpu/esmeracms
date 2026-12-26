@@ -27,6 +27,11 @@ export const ReportExportFiles: CollectionConfig = {
     { name: 'generatedAt', type: 'date', required: true },
   ],
   upload: {
+    // O CDN guarda PDFs por padrão e ignora o cookie de login.
+    modifyResponseHeaders: ({ headers }) => {
+      headers.set('Cache-Control', 'private, no-store')
+      return headers
+    },
     staticDir: path.resolve(process.cwd(), 'report-exports'),
     mimeTypes: ['application/pdf'],
   },

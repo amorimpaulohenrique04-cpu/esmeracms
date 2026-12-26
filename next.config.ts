@@ -20,9 +20,6 @@ const STOREFRONT_IMAGE_WIDTHS = [
   3840,
 ]
 
-const IMMUTABLE_MEDIA_CACHE =
-  'public, max-age=31536000, s-maxage=31536000, immutable'
-
 const nextConfig: NextConfig = {
   // Só o contêiner usa o servidor enxuto; a Vercel monta o próprio pacote.
   output: process.env.VERCEL === '1' ? undefined : 'standalone',
@@ -32,19 +29,6 @@ const nextConfig: NextConfig = {
   },
   outputFileTracingIncludes: {
     '/*': ['./certs/supabase-prod-ca-2021.crt'],
-  },
-  async headers() {
-    return [
-      {
-        source: '/api/media/file/:path*',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: IMMUTABLE_MEDIA_CACHE,
-          },
-        ],
-      },
-    ]
   },
   images: {
     // Payload media filenames are immutable in practice. Keep the original

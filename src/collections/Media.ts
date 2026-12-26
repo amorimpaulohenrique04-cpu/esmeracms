@@ -74,6 +74,12 @@ export const Media: CollectionConfig = {
     },
   ],
   upload: {
+    // Só chega aqui o arquivo entregue com sucesso. Uma regra por rota também
+    // guardaria no CDN, por um ano, os erros 403 e 404.
+    modifyResponseHeaders: ({ headers }) => {
+      headers.set('Cache-Control', 'public, max-age=31536000, s-maxage=31536000, immutable')
+      return headers
+    },
     focalPoint: true,
     imageSizes: [
       { name: 'thumb', width: 320, height: 320, position: 'centre' },

@@ -71,12 +71,8 @@ jobs:
             echo "::error title=P3 image cache::31-day Next Image TTL missing"
             exit 1
           }
-          grep -q "max-age=31536000, s-maxage=31536000, immutable" <<< "$config" || {
+          grep -q "max-age=31536000, s-maxage=31536000, immutable" src/collections/Media.ts || {
             echo "::error title=P3 media cache::Immutable Payload media cache missing"
-            exit 1
-          }
-          grep -q "source: '/api/media/file/:path\*'" <<< "$config" || {
-            echo "::error title=P3 media cache::Payload media route header missing"
             exit 1
           }
 
